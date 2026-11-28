@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>EnJoyTheVR Web - Redmi 13C</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0b0f19; font-family: system-ui, -apple-system, sans-serif; color: #fff;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; }
+    
+    /* Divisores y lentes VR */
+    #vr-overlay {
+      position: fixed; inset: 0; pointer-events: none;
+      display: flex; z-index: 10;
+    }
+    .eye-frame {
+      flex: 1; height: 100%;
+      border: 14px solid #000;
+      border-radius: 42px;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.9);
+    }
+    .divider { width: 4px; height: 100%; background: #000; }
+
+    /* Controles superiores y disparador */
+    .hud-btn {
+      position: fixed; z-index: 20;
+      background: rgba(15, 23, 42, 0.85); color: #e2e8f0;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 8px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;
+      backdrop-filter: blur(6px); cursor: pointer;
+    }
+    #btn-start {
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+      padding: 16px 28px; font-size: 17px; background: #0284c7; border-color: #38bdf8;
+      box-shadow: 0 0 25px rgba(2, 132, 199, 0.7);
+    }
+    #btn-center { top: 14px; right: 16px; }
+    #btn-mode { top: 14px; left: 16px; }
+    #btn-trigger {
+      bottom: 18px; right: 20px; z-index: 20;
+      width: 62px; height: 62px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9); border: 4px solid #38bdf8;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.8);
+    }
+    #btn-trigger:active { transform: scale(0.92); background: #38bdf8; }
+
+    /* Modal para abrir contenido (YouTube / Juegos / Navegador) */
+    #web-modal {
+      display: none; position: fixed; inset: 10% 8%; z-index: 30;
+      background: #0f172a; border: 2px solid #38bdf8; border-radius: 16px;
+      flex-direction: column; overflow: hidden; box-shadow: 0 0 40px #000;
+    }
+    #modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 16px; background: #1e293b; border-bottom: 1px solid #334155;
+    }
+    #modal-close {
+      background: #ef4444; color: #fff; border: none; padding: 6px 12px;
+      border-radius: 8px; font-weight: bold; cursor: pointer;
+    }
+    #modal-body {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 20px; text-align: center; gap: 14px;
+    }
+    .app-link {
+      display: inline-block; padding: 12px 22px; background: #0284c7;
+      color: #fff; text-decoration: none; border-radius: 10px; font-weight: bold;
+    }
+  </style>
+  <script src="https://cloudflare.com"></script>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <div id="vr-overlay">
+    <div class="eye-frame"></div>
+    <div class="divider"></div>
+    <div class="eye-frame"></div>
+  </div>
+
+  <button id="btn-start" class="hud-btn">Entrar al Lobby VR</button>
+  <button id="btn-mode" class="hud-btn">Sensor: Suave</button>
+  <button id="btn-center" class="hud-btn">Centralizar</button>
+  <button id="btn-trigger" aria-label="Seleccionar"></button>
+
+  <div id="web-modal">
+    <div id="modal-header">
+      <span id="modal-title">Aplicación VR</span>
+      <button id="modal-close">Cerrar ✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+
+  <script>
+    // 1. Configuración básica optimizada para Redmi 13C (sin sombras pesadas)
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090d16);
+    scene.fog = new THREE.FogExp2(0x090d16, 0.035);
+
+    const camera = new THREE.PerspectiveCamera(75, (window.innerWidth / 2) / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.6, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // Límite para fluidez en gama baja
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setScissorTest(true);
+    container.appendChild(renderer.domElement);
+
+    // 2. Habitación / Lobby 3D estilo EnJoyTheVR
+    const gridHelper = new THREE.GridHelper(40, 40, 0x38bdf8, 0x1e293b);
+    scene.add(gridHelper);
+
+    const floorGeo = new THREE.PlaneGeometry(40, 40);
+    const floorMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.01;
+    scene.add(floor);
+
+    // Pilares luminosos del lobby
+    const pillarGeo = new THREE.BoxGeometry(0.4, 6, 0.4);
+    const pillarMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+    const neonMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const positions = [[-5, 3, -6], [5, 3, -6], [-5, 3, 4], [5, 3, 4]];
+    positions.forEach(pos => {
+      const p = new THREE.Mesh(pillarGeo, pillarMat);
+      p.position.set(...pos);
+      scene.add(p);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 5.5, 0.45), neonMat);
+      strip.position.set(...pos);
+      scene.add(strip);
+    });
+
+    // 3. Manos 3D y rayo láser pegados a la vista del jugador
+    const rig = new THREE.Group();
+    rig.position.copy(camera.position);
+    scene.add(rig);
+    rig.add(camera);
+
+    const handMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true });
+    const leftHand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.18), handMat);
+    leftHand.position.set(-0.28, -0.25, -0.45);
+    camera.add(leftHand);
+
+    const rightHand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.18), handMat);
+    rightHand.position.set(0.28, -0.25, -0.45);
+    camera.add(rightHand);
+
+    // Rayo láser desde la mano derecha hacia el centro
+    const laserGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0.28, -0.25, -0.45),
+      new THREE.Vector3(0, 0, -4)
+    ]);
+    const laserLine = new THREE.Line(laserGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
+    camera.add(laserLine);
+
+    // Retícula central
+    const reticle = new THREE.Mesh(
+      new THREE.RingGeometry(0.015, 0.025, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    reticle.position.set(0, 0, -1.5);
+    camera.add(reticle);
+
+    // 4. Ventanas flotantes interactivas del Lobby
+    const menuGroup = new THREE.Group();
+    menuGroup.position.set(0, 1.6, -2.8);
+    scene.add(menuGroup);
+
+    function createPanelTexture(title, subtitle, bgColor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 320;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 512, 320);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, 502, 310);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 42px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 256, 140);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '26px sans-serif';
+      ctx.fillText(subtitle, 256, 200);
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    const cardsData = [
+      { id: 'games', title: 'Juegos & Mods', sub: 'Gorilla Web / Mini-VR', x: -1.35, rotY: 0.35, color: '#1e1b4b' },
+      { id: 'youtube', title: 'YouTube VR', sub: 'Videos 360° y Cine', x: 0, rotY: 0, color: '#450a0a' },
+      { id: 'browser', title: 'Navegador VR', sub: 'Explorar WebXR', x: 1.35, rotY: -0.35, color: '#064e3b' }
+    ];
+
+    const interactiveMeshes = [];
+    cardsData.forEach(data => {
+      const mat = new THREE.MeshBasicMaterial({ map: createPanelTexture(data.title, data.sub, data.color) });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.72), mat);
+      mesh.position.set(data.x, 0, Math.abs(data.x) * 0.15);
+      mesh.rotation.y = data.rotY;
+      mesh.userData = data;
+      menuGroup.add(mesh);
+      interactiveMeshes.push(mesh);
+    });
+
+    // 5. Control de cámara sin giroscopio (Suavizado para Redmi 13C + Táctil)
+    let targetYaw = 0, targetPitch = 0;
+    let currentYaw = 0, currentPitch = 0;
+    let baseAlpha = null;
+    let sensorEnabled = true;
+
+    window.addEventListener('deviceorientation', (e) => {
+      if (!sensorEnabled || e.alpha === null) return;
+      if (baseAlpha === null) baseAlpha = e.alpha;
+      
+      // Convertir inclinación en horizontal (landscape)
+      let deltaYaw = (e.alpha - baseAlpha) * (Math.PI / 180);
+      // Normalizar ángulo
+      while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
+      while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
+
+      // En horizontal, gamma controla mirar arriba/abajo
+      let rawPitch = 0;
+      if (e.gamma !== null) {
+        const tilt = e.gamma < 0 ? e.gamma + 90 : e.gamma - 90;
+        rawPitch = THREE.MathUtils.clamp(tilt * 0.015, -0.7, 0.7);
+      }
+      targetYaw = deltaYaw;
+      targetPitch = rawPitch;
+    });
+
+    // Respaldo táctil (deslizar con el dedo)
+    let isDragging = false, prevX = 0, prevY = 0;
+    window.addEventListener('touchstart', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      isDragging = true;
+      prevX = e.touches[0].clientX;
+      prevY = e.touches[0].clientY;
+    });
+    window.addEventListener('touchmove', (e) => {
+      if (!isDragging) return;
+      const dx = e.touches[0].clientX - prevX;
+      const dy = e.touches[0].clientY - prevY;
+      prevX = e.touches[0].clientX;
+      prevY = e.touches[0].clientY;      targetYaw += dx * 0.005;
+      targetPitch = THREE.MathUtils.clamp(targetPitch + dy * 0.005, -0.8, 0.8);
+    });
+    window.addEventListener('touchend', () => isDragging = false);
+
+    // Botones de control
+    document.getElementById('btn-start').addEventListener('click', async () => {
+      document.getElementById('btn-start').style.display = 'none';
+      if (document.documentElement.requestFullscreen) {
+        try { await document.documentElement.requestFullscreen(); } catch(e) {}
+      }
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try { await DeviceOrientationEvent.requestPermission(); } catch(e) {}
+      }
+      baseAlpha = null;
+    });
+
+    document.getElementById('btn-center').addEventListener('click', () => {
+      baseAlpha = null;
+      targetYaw = 0;
+      targetPitch = 0;
+    });
+
+    document.getElementById('btn-mode').addEventListener('click', (e) => {
+      sensorEnabled = !sensorEnabled;
+      e.target.textContent = sensorEnabled ? 'Sensor: Suave' : 'Sensor: Solo Dedo';
+    });
+
+    // 6. Raycaster para detectar qué ventana miras y abrirla
+    const raycaster = new THREE.Raycaster();
+    let hoveredCard = null;
+
+    function triggerSelection() {
+      if (!hoveredCard) return;
+      const modal = document.getElementById('web-modal');
+      const title = document.getElementById('modal-title');
+      const body = document.getElementById('modal-body');
+      title.textContent = hoveredCard.userData.title;
+
+      if (hoveredCard.userData.id === 'youtube') {
+        body.innerHTML = `<p>Abre videos 360° en modo pantalla completa:</p>
+          <a class="app-link" href="https://youtube.com" target="_blank">Abrir YouTube 360°</a>`;
+      } else if (hoveredCard.userData.id === 'games') {
+        body.innerHTML = `<p>Juegos WebXR ligeros compatibles con celulares sin giroscopio:</p>
+          <a class="app-link" href="https://moonrider.xyz" target="_blank">Jugar MoonRider VR</a>`;
+      } else {
+        body.innerHTML = `<p>Explora experiencias de realidad virtual directo en Chrome:</p>
+          <a class="app-link" href="https://immersiveweb.dev" target="_blank">Ir a WebXR Demos</a>`;
+      }
+      modal.style.display = 'flex';
+    }
+
+    document.getElementById('btn-trigger').addEventListener('click', triggerSelection);
+    document.getElementById('modal-close').addEventListener('click', () => {
+      document.getElementById('web-modal').style.display = 'none';
+    });
+
+    // 7. Bucle de renderizado estereoscópico (Dos ojos)
+    function animate() {
+      requestAnimationFrame(animate);
+
+      currentYaw += (targetYaw - currentYaw) * 0.08;
+      currentPitch += (targetPitch - currentPitch) * 0.08;
+
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = currentYaw;
+      camera.rotation.x = currentPitch;
+
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      const intersects = raycaster.intersectObjects(interactiveMeshes);
+      interactiveMeshes.forEach(m => m.scale.set(1, 1, 1));
+      
+      if (intersects.length > 0) {
+        hoveredCard = intersects[0].object;
+        hoveredCard.scale.set(1.08, 1.08, 1.08);
+        reticle.material.color.setHex(0x38bdf8);
+      } else {
+        hoveredCard = null;
+        reticle.material.color.setHex(0xffffff);
+      }
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const halfW = Math.floor(w / 2);
+
+      // Ojo Izquierdo
+      camera.position.x = -0.032;
+      renderer.setViewport(0, 0, halfW, h);
+      renderer.setScissor(0, 0, halfW, h);
+      renderer.render(scene, camera);
+
+      // Ojo Derecho
+      camera.position.x = 0.032;
+      renderer.setViewport(halfW, 0, w - halfW, h);
+      renderer.setScissor(halfW, 0, w - halfW, h);
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = (window.innerWidth / 2) / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
+                                         
