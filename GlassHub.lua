@@ -311,7 +311,6 @@ main.Parent = gui
 round(main, 38)
 outline(main, 0.28, 1.4)
 
--- Fondo cromado líquido + imagen decal subida
 local bgChrome = Instance.new("Frame")
 bgChrome.Name = "ChromeBackdrop"
 bgChrome.Size = UDim2.fromScale(1, 1)
@@ -345,7 +344,6 @@ bgWallpaper.ZIndex = 2
 bgWallpaper.Parent = main
 round(bgWallpaper, 38)
 
--- Velo translúcido para mantener los textos legibles sobre el fondo
 local glassTint = Instance.new("Frame")
 glassTint.Name = "GlassTint"
 glassTint.Size = UDim2.fromScale(1, 1)
@@ -855,8 +853,13 @@ languageButton.MouseButton1Click:Connect(function()
 end)
 
 --==================================================
--- ANIMACIÓN DE PÁGINAS
+-- NAVEGACIÓN, MINIMIZAR Y APERTURA
 --==================================================
 
 local function showPage(name)
-	for pageName, page in pair
+	for pageName, page in pairs(pages) do
+		page.Visible = (pageName == name)
+	end
+
+	for btnName, btn in pairs(navButtons) do
+		local 
