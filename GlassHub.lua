@@ -971,5 +971,108 @@ minus.MouseButton1Click:Connect(function()
 	setMinimized(true)
 end)
 
+--==================================================
+-- INTRO ESTILO TIKTOK (EITAN -> CALETCK111 -> GLASS HUB)
+--==================================================
+
+local function playIntro(onFinish)
+	local introOverlay = Instance.new("Frame")
+	introOverlay.Name = "IntroOverlay"
+	introOverlay.Size = UDim2.fromScale(1, 1)
+	introOverlay.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+	introOverlay.BackgroundTransparency = 0
+	introOverlay.BorderSizePixel = 0
+	introOverlay.ZIndex = 50
+	introOverlay.Parent = gui
+
+	local introText = Instance.new("TextLabel")
+	introText.AnchorPoint = Vector2.new(0.5, 0.5)
+	introText.Position = UDim2.fromScale(0.5, 0.5)
+	introText.Size = UDim2.new(0.92, 0, 0, 86)
+	introText.BackgroundTransparency = 1
+	introText.Text = ""
+	introText.TextColor3 = Color3.fromRGB(255, 255, 255)
+	introText.TextTransparency = 1
+	introText.TextScaled = true
+	introText.Font = Enum.Font.GothamBlack
+	introText.ZIndex = 51
+	introText.Parent = introOverlay
+
+	local textStroke = Instance.new("UIStroke")
+	textStroke.Color = Color3.fromRGB(0, 0, 0)
+	textStroke.Thickness = 2.5
+	textStroke.Transparency = 0.25
+	textStroke.Parent = introText
+
+	local textScale = Instance.new("UIScale")
+	textScale.Scale = 0.7
+	textScale.Parent = introText
+
+	local blastRing = Instance.new("Frame")
+	blastRing.AnchorPoint = Vector2.new(0.5, 0.5)
+	blastRing.Position = UDim2.fromScale(0.5, 0.5)
+	blastRing.Size = UDim2.fromOffset(24, 24)
+	blastRing.BackgroundColor3 = Color3.fromRGB(255, 155, 45)
+	blastRing.BackgroundTransparency = 0.15
+	blastRing.BorderSizePixel = 0
+	blastRing.Visible = false
+	blastRing.ZIndex = 52
+	blastRing.Parent = introOverlay
+	round(blastRing, 999)
+
+	task.spawn(function()
+		-- 1. Eitan (blanco, golpe rápido)
+		introText.Text = "Eitan"
+		introText.TextColor3 = Color3.fromRGB(255, 255, 255)
+		introText.TextTransparency = 0
+		textScale.Scale = 0.65
+		tween(textScale, {Scale = 1.08}, 0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		task.wait(0.18)
+		tween(textScale, {Scale = 1.0}, 0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		task.wait(0.55)
+		introText.TextTransparency = 1
+		task.wait(0.12)
+
+		-- 2. Caletck111 (naranja tipo acento del video)
+		introText.Text = "Caletck111"
+		introText.TextColor3 = Color3.fromRGB(255, 155, 45)
+		introText.TextTransparency = 0
+		textScale.Scale = 0.65
+		tween(textScale, {Scale = 1.08}, 0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		task.wait(0.18)
+		tween(textScale, {Scale = 1.0}, 0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		task.wait(0.6)
+		introText.TextTransparency = 1
+		task.wait(0.12)
+
+		-- 3. Explosión -> GLASS HUB
+		introText.Text = "GLASS HUB"
+		introText.TextColor3 = Color3.fromRGB(255, 255, 255)
+		introText.TextTransparency = 0
+		textScale.Scale = 0.3
+
+		blastRing.Visible = true
+		blastRing.Size = UDim2.fromOffset(20, 20)
+		blastRing.BackgroundTransparency = 0.1
+		tween(blastRing, {Size = UDim2.fromOffset(760, 760), BackgroundTransparency = 1}, 0.42, Enum.EasingStyle.Expo, Enum.EasingDirection.Out)
+
+		tween(textScale, {Scale = 1.28}, 0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		task.wait(0.24)
+		tween(textScale, {Scale = 1.0}, 0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+		task.wait(0.55)
+
+		tween(introText, {TextTransparency = 1}, 0.18)
+		local fadeOut = tween(introOverlay, {BackgroundTransparency = 1}, 0.25)
+		fadeOut.Completed:Once(function()
+			introOverlay:Destroy()
+			if onFinish then
+				onFinish()
+			end
+		end)
+	end)
+end
+
 showPage("Sobre mí")
-setMinimized(false)
+playIntro(function()
+	setMinimized(false)
+end)
