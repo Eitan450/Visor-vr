@@ -14,13 +14,11 @@ local player = Players.LocalPlayer
 if not player then return end
 
 local parentGui
-
 pcall(function()
 	if typeof(gethui) == "function" then
 		parentGui = gethui()
 	end
 end)
-
 parentGui = parentGui or player:WaitForChild("PlayerGui")
 
 local previous = parentGui:FindFirstChild("GlassHub")
@@ -39,16 +37,17 @@ gui.Parent = parentGui
 local deleted = false
 local autoclicking = false
 local minimized = false
+local savedPositions = {}
 
 --==================================================
--- FUNCIONES
+-- FUNCIONES BASE
 --==================================================
 
 local function tween(obj, properties, duration, style, direction)
 	local t = TweenService:Create(
 		obj,
 		TweenInfo.new(
-			duration or 0.25,
+			duration or 0.2,
 			style or Enum.EasingStyle.Quint,
 			direction or Enum.EasingDirection.Out
 		),
@@ -116,17 +115,16 @@ local function button(parent, text, position, size)
 	outline(b, 0.75)
 
 	b.MouseEnter:Connect(function()
-		tween(b, {BackgroundTransparency = 0.72}, 0.15)
+		tween(b, {BackgroundTransparency = 0.72}, 0.14)
 	end)
 
 	b.MouseLeave:Connect(function()
-		tween(b, {BackgroundTransparency = 0.87}, 0.15)
+		tween(b, {BackgroundTransparency = 0.87}, 0.14)
 	end)
 
 	return b
 end
 
--- Modal de confirmación (Si / No)
 local function askConfirm(questionText, onYes)
 	local existing = gui:FindFirstChild("ConfirmModal")
 	if existing then
@@ -189,7 +187,7 @@ local function askConfirm(questionText, onYes)
 end
 
 --==================================================
--- TEMAS E IDIOMAS
+-- TEMAS, IDIOMAS Y ESCALA ANDROID
 --==================================================
 
 local themes = {
@@ -203,26 +201,11 @@ local themes = {
 	Rosa = Color3.fromRGB(175, 85, 130)
 }
 
-local themeNames = {
-	"Gris", "Negro", "Blanco", "Azul",
-	"Morado", "Rojo", "Verde", "Rosa"
-}
-
-local languages = {
-	"Español",
-	"English",
-	"Русский",
-	"Português (Brazil)"
-}
-
+local themeNames = {"Gris", "Negro", "Blanco", "Azul", "Morado", "Rojo", "Verde", "Rosa"}
+local languages = {"Español", "English", "Русский", "Português (Brazil)"}
 local themeIndex = 1
 local languageIndex = 1
 local currentTheme = themes.Gris
-local savedPositions = {}
-
---==================================================
--- ESCALA ANDROID
---==================================================
 
 local scale = Instance.new("UIScale")
 scale.Parent = gui
@@ -230,32 +213,21 @@ scale.Parent = gui
 local function updateScale()
 	local camera = workspace.CurrentCamera
 	if not camera then return end
-
 	local viewport = camera.ViewportSize
-
-	scale.Scale = math.clamp(
-		math.min(viewport.X / 580, viewport.Y / 470),
-		0.65,
-		1
-	)
+	scale.Scale = math.clamp(math.min(viewport.X / 580, viewport.Y / 470), 0.65, 1)
 end
 
 updateScale()
 
 local cameraConnection
-
 local function connectCamera()
 	if cameraConnection then
 		cameraConnection:Disconnect()
 	end
-
 	local camera = workspace.CurrentCamera
 	if camera then
-		cameraConnection = camera:GetPropertyChangedSignal(
-			"ViewportSize"
-		):Connect(updateScale)
+		cameraConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
 	end
-
 	updateScale()
 end
 
@@ -263,7 +235,7 @@ workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(connectCamera)
 connectCamera()
 
 --==================================================
--- BURBUJA G LIQUID GLASS (ARRASTRABLE + TOQUE)
+-- BURBUJA G LIQUID GLASS
 --==================================================
 
 local bubble = Instance.new("TextButton")
@@ -283,12 +255,7 @@ bubble.Parent = gui
 
 round(bubble, 20)
 outline(bubble, 0.2, 1.5)
-gradient(
-	bubble,
-	Color3.fromRGB(150, 160, 180),
-	Color3.fromRGB(45, 50, 65),
-	45
-)
+gradient(bubble, Color3.fromRGB(150, 160, 180), Color3.fromRGB(45, 50, 65), 45)
 
 local bubbleScale = Instance.new("UIScale")
 bubbleScale.Scale = 1
@@ -300,26 +267,21 @@ local bubbleDragStart
 local bubbleStartPosition
 
 bubble.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1
-		or input.UserInputType == Enum.UserInputType.Touch then
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 		bubbleDragging = true
 		bubbleMoved = false
 		bubbleDragStart = input.Position
 		bubbleStartPosition = bubble.Position
-		tween(bubbleScale, {Scale = 0.92}, 0.12)
+		tween(bubbleScale, {Scale = 0.92}, 0.1)
 	end
 end)
 
 UserInputService.InputChanged:Connect(function(input)
-	if bubbleDragging and (
-		input.UserInputType == Enum.UserInputType.MouseMovement
-		or input.UserInputType == Enum.UserInputType.Touch
-	) then
+	if bubbleDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 		local delta = input.Position - bubbleDragStart
 		if delta.Magnitude > 8 then
 			bubbleMoved = true
 		end
-
 		bubble.Position = UDim2.new(
 			bubbleStartPosition.X.Scale,
 			bubbleStartPosition.X.Offset + delta.X,
@@ -330,13 +292,9 @@ UserInputService.InputChanged:Connect(function(input)
 end)
 
 UserInputService.InputEnded:Connect(function(input)
-	if bubbleDragging and (
-		input.UserInputType == Enum.UserInputType.MouseButton1
-		or input.UserInputType == Enum.UserInputType.Touch
-	) then
+	if bubbleDragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 		bubbleDragging = false
-		tween(bubbleScale, {Scale = 1}, 0.12)
-
+		tween(bubbleScale, {Scale = 1}, 0.1)
 		if not bubbleMoved and typeof(setMinimized) == "function" then
 			setMinimized(false)
 		end
@@ -344,7 +302,7 @@ UserInputService.InputEnded:Connect(function(input)
 end)
 
 --==================================================
--- VENTANA PRINCIPAL LARGA (SQUIRCLE)
+-- VENTANA PRINCIPAL (SQUIRCLE)
 --==================================================
 
 local WINDOW_WIDTH = 520
@@ -388,7 +346,6 @@ chromeGrad.Parent = bgChrome
 local bgWallpaper = Instance.new("ImageLabel")
 bgWallpaper.Name = "Wallpaper"
 bgWallpaper.Size = UDim2.fromScale(1, 1)
-bgWallpaper.Position = UDim2.fromScale(0, 0)
 bgWallpaper.BackgroundTransparency = 1
 bgWallpaper.Image = BACKGROUND_ASSET_ID
 bgWallpaper.ImageTransparency = 0.35
@@ -418,7 +375,7 @@ shine.Parent = main
 round(shine, 5)
 
 --==================================================
--- CABECERA
+-- CABECERA Y ARRASTRE
 --==================================================
 
 local header = Instance.new("Frame")
@@ -427,29 +384,13 @@ header.BackgroundTransparency = 1
 header.ZIndex = 5
 header.Parent = main
 
-local title = label(
-	header,
-	"GLASS HUB",
-	UDim2.new(0, 20, 0, 0),
-	UDim2.new(0, 200, 1, 0),
-	17
-)
+local title = label(header, "GLASS HUB", UDim2.new(0, 20, 0, 0), UDim2.new(0, 200, 1, 0), 17)
 title.Font = Enum.Font.GothamBold
 
-local minus = button(
-	header,
-	"−",
-	UDim2.new(1, -76, 0, 14),
-	UDim2.fromOffset(29, 29)
-)
+local minus = button(header, "−", UDim2.new(1, -76, 0, 14), UDim2.fromOffset(29, 29))
 minus.TextSize = 19
 
-local close = button(
-	header,
-	"×",
-	UDim2.new(1, -39, 0, 14),
-	UDim2.fromOffset(29, 29)
-)
+local close = button(header, "×", UDim2.new(1, -39, 0, 14), UDim2.fromOffset(29, 29))
 close.TextSize = 19
 
 close.MouseButton1Click:Connect(function()
@@ -464,17 +405,12 @@ close.MouseButton1Click:Connect(function()
 	end)
 end)
 
---==================================================
--- ARRASTRAR VENTANA
---==================================================
-
 local windowDragging = false
 local windowDragStart
 local windowStartPosition
 
 header.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1
-		or input.UserInputType == Enum.UserInputType.Touch then
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 		windowDragging = true
 		windowDragStart = input.Position
 		windowStartPosition = main.Position
@@ -482,12 +418,8 @@ header.InputBegan:Connect(function(input)
 end)
 
 UserInputService.InputChanged:Connect(function(input)
-	if windowDragging and (
-		input.UserInputType == Enum.UserInputType.MouseMovement
-		or input.UserInputType == Enum.UserInputType.Touch
-	) then
+	if windowDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 		local delta = input.Position - windowDragStart
-
 		main.Position = UDim2.new(
 			windowStartPosition.X.Scale,
 			windowStartPosition.X.Offset + delta.X,
@@ -498,14 +430,13 @@ UserInputService.InputChanged:Connect(function(input)
 end)
 
 UserInputService.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1
-		or input.UserInputType == Enum.UserInputType.Touch then
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 		windowDragging = false
 	end
 end)
 
 --==================================================
--- NAVEGACIÓN
+-- NAVEGACIÓN Y PÁGINAS
 --==================================================
 
 local nav = Instance.new("Frame")
@@ -538,19 +469,12 @@ local function createPage(name)
 	page.Visible = false
 	page.ZIndex = 5
 	page.Parent = content
-
 	pages[name] = page
 	return page
 end
 
 local function addNav(name, y)
-	local b = button(
-		nav,
-		name,
-		UDim2.new(0, 0, 0, y),
-		UDim2.new(1, 0, 0, 42)
-	)
-
+	local b = button(nav, name, UDim2.new(0, 0, 0, y), UDim2.new(1, 0, 0, 42))
 	navButtons[name] = b
 	return b
 end
@@ -565,17 +489,8 @@ addNav("Teleport", 50)
 addNav("Autoclicker", 100)
 addNav("Configuración", 150)
 
---==================================================
 -- SOBRE MÍ
---==================================================
-
-label(
-	about,
-	"SOBRE MÍ",
-	UDim2.new(0, 5, 0, 0),
-	UDim2.new(1, -10, 0, 30),
-	17
-).Font = Enum.Font.GothamBold
+label(about, "SOBRE MÍ", UDim2.new(0, 5, 0, 0), UDim2.new(1, -10, 0, 30), 17).Font = Enum.Font.GothamBold
 
 local avatarBackdrop = Instance.new("Frame")
 avatarBackdrop.Size = UDim2.fromOffset(96, 96)
@@ -583,15 +498,9 @@ avatarBackdrop.Position = UDim2.new(0, 5, 0, 40)
 avatarBackdrop.BackgroundColor3 = Color3.fromRGB(115, 120, 135)
 avatarBackdrop.ZIndex = 5
 avatarBackdrop.Parent = about
-
 round(avatarBackdrop, 48)
 outline(avatarBackdrop, 0.12, 3)
-gradient(
-	avatarBackdrop,
-	Color3.fromRGB(215, 220, 230),
-	Color3.fromRGB(65, 70, 85),
-	45
-)
+gradient(avatarBackdrop, Color3.fromRGB(215, 220, 230), Color3.fromRGB(65, 70, 85), 45)
 
 local avatar = Instance.new("ImageLabel")
 avatar.Size = UDim2.fromOffset(82, 82)
@@ -599,83 +508,27 @@ avatar.Position = UDim2.fromOffset(7, 7)
 avatar.BackgroundColor3 = Color3.fromRGB(35, 38, 45)
 avatar.ZIndex = 6
 avatar.Parent = avatarBackdrop
-
 round(avatar, 41)
 outline(avatar, 0.3, 1)
 
 task.spawn(function()
-	local success, image = pcall(function()
-		return Players:GetUserThumbnailAsync(
-			player.UserId,
-			Enum.ThumbnailType.HeadShot,
-			Enum.ThumbnailSize.Size150x150
-		)
+	local ok, img = pcall(function()
+		return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
 	end)
-
-	if success and avatar.Parent then
-		avatar.Image = image
+	if ok and avatar.Parent then
+		avatar.Image = img
 	end
 end)
 
-label(
-	about,
-	"Eytan",
-	UDim2.new(0, 114, 0, 46),
-	UDim2.new(1, -120, 0, 25),
-	19
-).Font = Enum.Font.GothamBold
+label(about, "Eytan", UDim2.new(0, 114, 0, 46), UDim2.new(1, -120, 0, 25), 19).Font = Enum.Font.GothamBold
+label(about, "@Caletck111", UDim2.new(0, 114, 0, 74), UDim2.new(1, -120, 0, 23), 14)
+label(about, "Costa Rica 🇨🇷", UDim2.new(0, 114, 0, 100), UDim2.new(1, -120, 0, 25), 14)
+label(about, "⚠ Este script está hecho 100% con IA.", UDim2.new(0, 5, 0, 152), UDim2.new(1, -10, 0, 36), 13)
+label(about, "Cualquier error, mandarme al privado en TikTok.", UDim2.new(0, 5, 0, 194), UDim2.new(1, -10, 0, 42), 13)
+label(about, "TikTok: eitan.murillo", UDim2.new(0, 5, 0, 244), UDim2.new(1, -10, 0, 25), 13)
 
-label(
-	about,
-	"@Caletck111",
-	UDim2.new(0, 114, 0, 74),
-	UDim2.new(1, -120, 0, 23),
-	14
-)
-
-label(
-	about,
-	"Costa Rica 🇨🇷",
-	UDim2.new(0, 114, 0, 100),
-	UDim2.new(1, -120, 0, 25),
-	14
-)
-
-label(
-	about,
-	"⚠ Este script está hecho 100% con IA.",
-	UDim2.new(0, 5, 0, 152),
-	UDim2.new(1, -10, 0, 36),
-	13
-)
-
-label(
-	about,
-	"Cualquier error, mandarme al privado en TikTok.",
-	UDim2.new(0, 5, 0, 194),
-	UDim2.new(1, -10, 0, 42),
-	13
-)
-
-label(
-	about,
-	"TikTok: eitan.murillo",
-	UDim2.new(0, 5, 0, 244),
-	UDim2.new(1, -10, 0, 25),
-	13
-)
-
---==================================================
 -- TELEPORT
---==================================================
-
-label(
-	teleport,
-	"TELEPORT",
-	UDim2.new(0, 5, 0, 0),
-	UDim2.new(1, -10, 0, 30),
-	17
-).Font = Enum.Font.GothamBold
+label(teleport, "TELEPORT", UDim2.new(0, 5, 0, 0), UDim2.new(1, -10, 0, 30), 17).Font = Enum.Font.GothamBold
 
 local nameBox = Instance.new("TextBox")
 nameBox.Size = UDim2.new(1, -10, 0, 38)
@@ -691,16 +544,10 @@ nameBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 nameBox.BackgroundTransparency = 0.87
 nameBox.ZIndex = 5
 nameBox.Parent = teleport
-
 round(nameBox, 15)
 outline(nameBox, 0.8)
 
-local saveButton = button(
-	teleport,
-	"Guardar posición",
-	UDim2.new(0, 5, 0, 84),
-	UDim2.new(1, -10, 0, 38)
-)
+local saveButton = button(teleport, "Guardar posición", UDim2.new(0, 5, 0, 84), UDim2.new(1, -10, 0, 38))
 
 local positionList = Instance.new("ScrollingFrame")
 positionList.Position = UDim2.new(0, 5, 0, 130)
@@ -717,21 +564,15 @@ positionLayout.Padding = UDim.new(0, 7)
 positionLayout.Parent = positionList
 
 positionLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-	positionList.CanvasSize = UDim2.new(
-		0, 0, 0,
-		positionLayout.AbsoluteContentSize.Y + 8
-	)
+	positionList.CanvasSize = UDim2.new(0, 0, 0, positionLayout.AbsoluteContentSize.Y + 8)
 end)
 
 local pointCounter = 0
 
 saveButton.MouseButton1Click:Connect(function()
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-
-	if not root then
-		return
-	end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then return end
 
 	pointCounter += 1
 	local name = nameBox.Text:gsub("^%s*(.-)%s*$", "%1")
@@ -747,25 +588,13 @@ saveButton.MouseButton1Click:Connect(function()
 	rowFrame.ZIndex = 5
 	rowFrame.Parent = positionList
 
-	local positionButton = button(
-		rowFrame,
-		"↗  " .. name,
-		UDim2.new(0, 0, 0, 0),
-		UDim2.new(1, -44, 1, 0)
-	)
-
-	local deleteRowBtn = button(
-		rowFrame,
-		"×",
-		UDim2.new(1, -38, 0, 0),
-		UDim2.fromOffset(38, 38)
-	)
+	local positionButton = button(rowFrame, "↗  " .. name, UDim2.new(0, 0, 0, 0), UDim2.new(1, -44, 1, 0))
+	local deleteRowBtn = button(rowFrame, "×", UDim2.new(1, -38, 0, 0), UDim2.fromOffset(38, 38))
 	deleteRowBtn.TextSize = 17
 
 	positionButton.MouseButton1Click:Connect(function()
-		local char = player.Character
-		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-
+		local c = player.Character
+		local hrp = c and c:FindFirstChild("HumanoidRootPart")
 		if hrp and savedPositions[name] then
 			hrp.CFrame = savedPositions[name]
 		end
@@ -781,51 +610,16 @@ saveButton.MouseButton1Click:Connect(function()
 	nameBox.Text = ""
 end)
 
---==================================================
 -- AUTOCLICKER
---==================================================
+label(autoclick, "AUTOCLICKER", UDim2.new(0, 5, 0, 0), UDim2.new(1, -10, 0, 30), 17).Font = Enum.Font.GothamBold
+label(autoclick, "Control de clics", UDim2.new(0, 5, 0, 40), UDim2.new(1, -10, 0, 25), 13)
 
-label(
-	autoclick,
-	"AUTOCLICKER",
-	UDim2.new(0, 5, 0, 0),
-	UDim2.new(1, -10, 0, 30),
-	17
-).Font = Enum.Font.GothamBold
-
-label(
-	autoclick,
-	"Control de clics",
-	UDim2.new(0, 5, 0, 40),
-	UDim2.new(1, -10, 0, 25),
-	13
-)
-
-local startClick = button(
-	autoclick,
-	"Prender",
-	UDim2.new(0, 5, 0, 80),
-	UDim2.new(1, -10, 0, 38)
-)
-
-local stopClick = button(
-	autoclick,
-	"Parar",
-	UDim2.new(0, 5, 0, 126),
-	UDim2.new(1, -10, 0, 38)
-)
-
-local clickStatus = label(
-	autoclick,
-	"Estado: apagado",
-	UDim2.new(0, 5, 0, 178),
-	UDim2.new(1, -10, 0, 30),
-	13
-)
+local startClick = button(autoclick, "Prender", UDim2.new(0, 5, 0, 80), UDim2.new(1, -10, 0, 38))
+local stopClick = button(autoclick, "Parar", UDim2.new(0, 5, 0, 126), UDim2.new(1, -10, 0, 38))
+local clickStatus = label(autoclick, "Estado: apagado", UDim2.new(0, 5, 0, 178), UDim2.new(1, -10, 0, 30), 13)
 
 startClick.MouseButton1Click:Connect(function()
 	if autoclicking then return end
-
 	if typeof(mouse1click) ~= "function" then
 		clickStatus.Text = "Delta no admite mouse1click"
 		return
@@ -847,54 +641,18 @@ stopClick.MouseButton1Click:Connect(function()
 	clickStatus.Text = "Estado: apagado"
 end)
 
---==================================================
 -- CONFIGURACIÓN
---==================================================
+label(settings, "CONFIGURACIÓN", UDim2.new(0, 5, 0, 0), UDim2.new(1, -10, 0, 30), 17).Font = Enum.Font.GothamBold
+label(settings, "Tema visual", UDim2.new(0, 5, 0, 42), UDim2.new(1, -10, 0, 24), 13)
 
-label(
-	settings,
-	"CONFIGURACIÓN",
-	UDim2.new(0, 5, 0, 0),
-	UDim2.new(1, -10, 0, 30),
-	17
-).Font = Enum.Font.GothamBold
-
-label(
-	settings,
-	"Tema visual",
-	UDim2.new(0, 5, 0, 42),
-	UDim2.new(1, -10, 0, 24),
-	13
-)
-
-local themeButton = button(
-	settings,
-	"Tema: Gris",
-	UDim2.new(0, 5, 0, 75),
-	UDim2.new(1, -10, 0, 40)
-)
-
-local languageButton = button(
-	settings,
-	"Idioma: Español",
-	UDim2.new(0, 5, 0, 127),
-	UDim2.new(1, -10, 0, 40)
-)
-
-label(
-	settings,
-	"Gracias por usar Glass Hub",
-	UDim2.new(0, 5, 0, 190),
-	UDim2.new(1, -10, 0, 30),
-	13
-)
+local themeButton = button(settings, "Tema: Gris", UDim2.new(0, 5, 0, 75), UDim2.new(1, -10, 0, 40))
+local languageButton = button(settings, "Idioma: Español", UDim2.new(0, 5, 0, 127), UDim2.new(1, -10, 0, 40))
+label(settings, "Gracias por usar Glass Hub", UDim2.new(0, 5, 0, 190), UDim2.new(1, -10, 0, 30), 13)
 
 themeButton.MouseButton1Click:Connect(function()
 	themeIndex = themeIndex % #themeNames + 1
-
 	local name = themeNames[themeIndex]
 	currentTheme = themes[name]
-
 	themeButton.Text = "Tema: " .. name
 	glassTint.BackgroundColor3 = currentTheme
 	bubble.BackgroundColor3 = currentTheme
@@ -902,11 +660,11 @@ end)
 
 languageButton.MouseButton1Click:Connect(function()
 	languageIndex = languageIndex % #languages + 1
-	languageButton.Text = "Idioma: " .. languages[languageIndex]
+		languageButton.Text = "Idioma: " .. languages[languageIndex]
 end)
 
 --==================================================
--- ANIMACIÓN DE PÁGINAS, MINIMIZAR Y APERTURA
+-- PÁGINAS, MINIMIZAR E INTRO LIMPIA (SIN PEGUES)
 --==================================================
 
 local mainScale = Instance.new("UIScale")
@@ -915,18 +673,16 @@ mainScale.Parent = main
 
 local function showPage(name)
 	for pageName, page in pairs(pages) do
-		page.Visible = (pageName == name)
-		if pageName == name then
-			page.Position = UDim2.new(0, 14, 0, 0)
-			tween(page, {Position = UDim2.new(0, 0, 0, 0)}, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		local isTarget = (pageName == name)
+		page.Visible = isTarget
+		if isTarget then
+			page.Position = UDim2.new(0, 12, 0, 0)
+			tween(page, {Position = UDim2.new(0, 0, 0, 0)}, 0.16)
 		end
 	end
 
 	for btnName, btn in pairs(navButtons) do
-		local active = (btnName == name)
-		tween(btn, {
-			BackgroundTransparency = active and 0.65 or 0.87
-		}, 0.15)
+		tween(btn, {BackgroundTransparency = (btnName == name) and 0.65 or 0.87}, 0.12)
 	end
 end
 
@@ -941,29 +697,29 @@ function setMinimized(state)
 
 	if minimized then
 		local centerPos = UDim2.new(0.5, -WINDOW_WIDTH / 2, 0.5, -WINDOW_HEIGHT / 2)
-		local outPos = UDim2.new(0.5, -WINDOW_WIDTH / 2, 0.5, -WINDOW_HEIGHT / 2 + 28)
+		local outPos = UDim2.new(0.5, -WINDOW_WIDTH / 2, 0.5, -WINDOW_HEIGHT / 2 + 24)
 		main.Position = centerPos
 
-		tween(mainScale, {Scale = 0.82}, 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		local moveOut = tween(main, {Position = outPos}, 0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		tween(mainScale, {Scale = 0.85}, 0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		local moveOut = tween(main, {Position = outPos}, 0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
 		moveOut.Completed:Once(function()
-			if minimized then
+			if minimized and main.Parent then
 				main.Visible = false
 				bubble.Visible = true
-				bubbleScale.Scale = 0.6
-				tween(bubbleScale, {Scale = 1}, 0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+				bubbleScale.Scale = 0.7
+				tween(bubbleScale, {Scale = 1}, 0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 			end
 		end)
 	else
 		bubble.Visible = false
 		local targetPos = UDim2.new(0.5, -WINDOW_WIDTH / 2, 0.5, -WINDOW_HEIGHT / 2)
-		main.Position = UDim2.new(0.5, -WINDOW_WIDTH / 2, 0.5, -WINDOW_HEIGHT / 2 + 28)
+		main.Position = UDim2.new(0.5, -WINDOW_WIDTH / 2, 0.5, -WINDOW_HEIGHT / 2 + 24)
 		main.Visible = true
-		mainScale.Scale = 0.82
+		mainScale.Scale = 0.85
 
-		tween(mainScale, {Scale = 1}, 0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-		tween(main, {Position = targetPos}, 0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+		tween(mainScale, {Scale = 1}, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		tween(main, {Position = targetPos}, 0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 	end
 end
 
@@ -971,15 +727,12 @@ minus.MouseButton1Click:Connect(function()
 	setMinimized(true)
 end)
 
---==================================================
--- INTRO ESTILO TIKTOK (EITAN -> CALETCK111 -> GLASS HUB)
---==================================================
-
 local function playIntro(onFinish)
+	local finished = false
 	local introOverlay = Instance.new("Frame")
 	introOverlay.Name = "IntroOverlay"
 	introOverlay.Size = UDim2.fromScale(1, 1)
-	introOverlay.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+	introOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 	introOverlay.BackgroundTransparency = 0
 	introOverlay.BorderSizePixel = 0
 	introOverlay.ZIndex = 50
@@ -988,87 +741,62 @@ local function playIntro(onFinish)
 	local introText = Instance.new("TextLabel")
 	introText.AnchorPoint = Vector2.new(0.5, 0.5)
 	introText.Position = UDim2.fromScale(0.5, 0.5)
-	introText.Size = UDim2.new(0.92, 0, 0, 86)
+	introText.Size = UDim2.new(0.9, 0, 0, 82)
 	introText.BackgroundTransparency = 1
 	introText.Text = ""
-	introText.TextColor3 = Color3.fromRGB(255, 255, 255)
+	introText.TextColor3 = Color3.new(1, 1, 1)
 	introText.TextTransparency = 1
 	introText.TextScaled = true
 	introText.Font = Enum.Font.GothamBlack
 	introText.ZIndex = 51
 	introText.Parent = introOverlay
 
-	local textStroke = Instance.new("UIStroke")
-	textStroke.Color = Color3.fromRGB(0, 0, 0)
-	textStroke.Thickness = 2.5
-	textStroke.Transparency = 0.25
-	textStroke.Parent = introText
-
 	local textScale = Instance.new("UIScale")
-	textScale.Scale = 0.7
+	textScale.Scale = 0.85
 	textScale.Parent = introText
 
-	local blastRing = Instance.new("Frame")
-	blastRing.AnchorPoint = Vector2.new(0.5, 0.5)
-	blastRing.Position = UDim2.fromScale(0.5, 0.5)
-	blastRing.Size = UDim2.fromOffset(24, 24)
-	blastRing.BackgroundColor3 = Color3.fromRGB(255, 155, 45)
-	blastRing.BackgroundTransparency = 0.15
-	blastRing.BorderSizePixel = 0
-	blastRing.Visible = false
-	blastRing.ZIndex = 52
-	blastRing.Parent = introOverlay
-	round(blastRing, 999)
+	local function finishIntro()
+		if finished then return end
+		finished = true
+		if introOverlay and introOverlay.Parent then
+			introOverlay:Destroy()
+		end
+		if onFinish then
+			onFinish()
+		end
+	end
+
+	task.delay(4.5, finishIntro)
 
 	task.spawn(function()
-		-- 1. Eitan (blanco, golpe rápido)
-		introText.Text = "Eitan"
-		introText.TextColor3 = Color3.fromRGB(255, 255, 255)
-		introText.TextTransparency = 0
-		textScale.Scale = 0.65
-		tween(textScale, {Scale = 1.08}, 0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-		task.wait(0.18)
-		tween(textScale, {Scale = 1.0}, 0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		task.wait(0.55)
-		introText.TextTransparency = 1
-		task.wait(0.12)
+		local steps = {
+			{txt = "Eitan", hold = 0.65},
+			{txt = "Caletck111", hold = 0.75},
+			{txt = "GLASS HUB", hold = 0.85}
+		}
 
-		-- 2. Caletck111 (naranja tipo acento del video)
-		introText.Text = "Caletck111"
-		introText.TextColor3 = Color3.fromRGB(255, 155, 45)
-		introText.TextTransparency = 0
-		textScale.Scale = 0.65
-		tween(textScale, {Scale = 1.08}, 0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-		task.wait(0.18)
-		tween(textScale, {Scale = 1.0}, 0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		task.wait(0.6)
-		introText.TextTransparency = 1
-		task.wait(0.12)
-
-		-- 3. Explosión -> GLASS HUB
-		introText.Text = "GLASS HUB"
-		introText.TextColor3 = Color3.fromRGB(255, 255, 255)
-		introText.TextTransparency = 0
-		textScale.Scale = 0.3
-
-		blastRing.Visible = true
-		blastRing.Size = UDim2.fromOffset(20, 20)
-		blastRing.BackgroundTransparency = 0.1
-		tween(blastRing, {Size = UDim2.fromOffset(760, 760), BackgroundTransparency = 1}, 0.42, Enum.EasingStyle.Expo, Enum.EasingDirection.Out)
-
-		tween(textScale, {Scale = 1.28}, 0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-		task.wait(0.24)
-		tween(textScale, {Scale = 1.0}, 0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-		task.wait(0.55)
-
-		tween(introText, {TextTransparency = 1}, 0.18)
-		local fadeOut = tween(introOverlay, {BackgroundTransparency = 1}, 0.25)
-		fadeOut.Completed:Once(function()
-			introOverlay:Destroy()
-			if onFinish then
-				onFinish()
+		for _, step in ipairs(steps) do
+			if deleted or not introText.Parent then
+				finishIntro()
+				return
 			end
-		end)
+
+			introText.Text = step.txt
+			introText.TextTransparency = 0
+			textScale.Scale = 0.82
+			tween(textScale, {Scale = 1.06}, 0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			task.wait(0.16)
+			tween(textScale, {Scale = 1.0}, 0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			task.wait(step.hold)
+
+			tween(introText, {TextTransparency = 1}, 0.12)
+			task.wait(0.12)
+		end
+
+		local fade = tween(introOverlay, {BackgroundTransparency = 1}, 0.18)
+		fade.Completed:Once(finishIntro)
+		task.wait(0.22)
+		finishIntro()
 	end)
 end
 
