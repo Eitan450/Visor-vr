@@ -1,5 +1,5 @@
 --==================================================
--- GLASS HUB | Delta Android (Venyx en Roba un huevo)
+-- GLASS HUB | Delta Android (Diseño del Video + Volar Custom)
 --==================================================
 
 local Players = game:GetService("Players")
@@ -11,6 +11,7 @@ local HttpService = game:GetService("HttpService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
+-- Limpiar instancias previas en PlayerGui y gethui
 pcall(function()
 	if playerGui:FindFirstChild("GlassHub") then
 		playerGui.GlassHub:Destroy()
@@ -142,7 +143,7 @@ local function makeLabel(parentObject, text, size, height, color)
 end
 
 local function makeButton(parentObject, text, height, width)
-	height = height or 36
+	height = height or 38
 	width = width or UDim.new(1, 0)
 
 	local b = Instance.new("TextButton")
@@ -151,12 +152,12 @@ local function makeButton(parentObject, text, height, width)
 	b.BackgroundTransparency = 0.87
 	b.Text = text
 	b.TextColor3 = Color3.fromRGB(250,250,255)
-	b.TextSize = 12
+	b.TextSize = 13
 	b.Font = Enum.Font.GothamMedium
 	b.AutoButtonColor = false
 	b.TextWrapped = true
 	b.Parent = parentObject
-	corner(b, 11)
+	corner(b, 12)
 	stroke(b, Color3.new(1,1,1), 0.78)
 
 	b.MouseEnter:Connect(function()
@@ -176,13 +177,13 @@ end
 
 local function makeRow(parentObject, height)
 	local row = Instance.new("Frame")
-	row.Size = UDim2.new(1, 0, 0, height or 36)
+	row.Size = UDim2.new(1, 0, 0, height or 38)
 	row.BackgroundTransparency = 1
 	row.Parent = parentObject
 
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.Padding = UDim.new(0, 5)
+	layout.Padding = UDim.new(0, 6)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = row
 	return row
@@ -190,15 +191,15 @@ end
 
 local function makeTextBox(parentObject, placeholder, height)
 	local box = Instance.new("TextBox")
-	box.Size = UDim2.new(1, 0, 0, height or 34)
+	box.Size = UDim2.new(1, 0, 0, height or 36)
 	box.BackgroundColor3 = Color3.fromRGB(255,255,255)
 	box.BackgroundTransparency = 0.82
 	box.PlaceholderText = placeholder
 	box.Text = ""
 	box.TextColor3 = Color3.new(1,1,1)
-	box.PlaceholderColor3 = Color3.fromRGB(205,205,215)
+	box.PlaceholderColor3 = Color3.fromRGB(210,210,220)
 	box.Font = Enum.Font.Gotham
-	box.TextSize = 12
+	box.TextSize = 13
 	box.ClearTextOnFocus = false
 	box.Parent = parentObject
 	corner(box, 10)
@@ -222,6 +223,10 @@ local function holdButton(button, onChange)
 	end)
 end
 
+local function trim(s)
+	return (s:gsub("^%s*(.-)%s*$", "%1"))
+end
+
 local function getCharacter() return player.Character end
 local function getHumanoid()
 	local c = player.Character
@@ -237,7 +242,7 @@ local main = Instance.new("Frame")
 main.Name = "Main"
 main.AnchorPoint = Vector2.new(0.5,0.5)
 main.Position = UDim2.fromScale(0.5,0.5)
-main.Size = UDim2.new(0, 350, 0, 420)
+main.Size = UDim2.new(0, 440, 0, 310)
 main.BackgroundColor3 = Color3.fromRGB(85,88,98)
 main.BackgroundTransparency = 0.24
 main.Visible = false
@@ -339,12 +344,12 @@ end)
 
 -- ENCABEZADO
 local header = Instance.new("Frame")
-header.Size = UDim2.new(1,-20,0,43)
+header.Size = UDim2.new(1,-20,0,40)
 header.Position = UDim2.new(0,10,0,8)
 header.BackgroundTransparency = 1
 header.Parent = main
 
-local title = makeLabel(header, "GLASS HUB", 18, 35)
+local title = makeLabel(header, "GLASS HUB", 17, 34)
 title.Font = Enum.Font.GothamBold
 
 local close = Instance.new("TextButton")
@@ -381,29 +386,29 @@ header.InputBegan:Connect(function(input)
 	end
 end)
 
--- NAVEGACIÓN Y PÁGINAS (Orden: Sobre mí -> Universal -> Roba un huevo -> Configuración)
+-- BARRA LATERAL Y CONTENIDO (Orden: Sobre mí -> Universal -> Roba un huevo -> Configuración)
 local nav = Instance.new("Frame")
-nav.Position = UDim2.new(0,10,0,55)
-nav.Size = UDim2.new(0,110,1,-65)
+nav.Position = UDim2.new(0,12,0,52)
+nav.Size = UDim2.new(0,118,1,-64)
 nav.BackgroundColor3 = Color3.fromRGB(255,255,255)
 nav.BackgroundTransparency = 0.91
 nav.Parent = main
 corner(nav, 15)
 
 local navLayout = Instance.new("UIListLayout")
-navLayout.Padding = UDim.new(0,7)
+navLayout.Padding = UDim.new(0,8)
 navLayout.SortOrder = Enum.SortOrder.LayoutOrder
 navLayout.Parent = nav
 
 local navPadding = Instance.new("UIPadding")
 navPadding.PaddingTop = UDim.new(0,10)
-navPadding.PaddingLeft = UDim.new(0,6)
-navPadding.PaddingRight = UDim.new(0,6)
+navPadding.PaddingLeft = UDim.new(0,8)
+navPadding.PaddingRight = UDim.new(0,8)
 navPadding.Parent = nav
 
 local content = Instance.new("Frame")
-content.Position = UDim2.new(0,127,0,55)
-content.Size = UDim2.new(1,-137,1,-65)
+content.Position = UDim2.new(0,140,0,52)
+content.Size = UDim2.new(1,-152,1,-64)
 content.BackgroundColor3 = Color3.fromRGB(255,255,255)
 content.BackgroundTransparency = 0.91
 content.Parent = main
@@ -415,8 +420,8 @@ local currentPage
 local function newPage(name)
 	local page = Instance.new("ScrollingFrame")
 	page.Name = name
-	page.Size = UDim2.new(1,-14,1,-14)
-	page.Position = UDim2.new(0,7,0,7)
+	page.Size = UDim2.new(1,-16,1,-16)
+	page.Position = UDim2.new(0,8,0,8)
 	page.BackgroundTransparency = 1
 	page.BorderSizePixel = 0
 	page.ScrollBarThickness = 2
@@ -427,7 +432,7 @@ local function newPage(name)
 	page.Parent = content
 
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0,7)
+	layout.Padding = UDim.new(0,8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = page
 
@@ -441,7 +446,7 @@ local function showPage(name)
 	if currentPage then currentPage.Visible = false end
 	currentPage = page
 	page.Visible = true
-	page.Position = UDim2.new(0,7,0,20)
+	page.Position = UDim2.new(0,8,0,20)
 
 	local items = {}
 	for _, item in ipairs(page:GetDescendants()) do
@@ -451,7 +456,7 @@ local function showPage(name)
 		end
 	end
 
-	tween(page, 0.25, {Position = UDim2.new(0,7,0,7)})
+	tween(page, 0.25, {Position = UDim2.new(0,8,0,8)})
 
 	task.spawn(function()
 		for index, item in ipairs(items) do
@@ -478,7 +483,7 @@ navUniversal.MouseButton1Click:Connect(function() showPage("Universal") end)
 navStealEgg.MouseButton1Click:Connect(function() showPage("RobaUnHuevo") end)
 navSettings.MouseButton1Click:Connect(function() showPage("Configuracion") end)
 
--- BURBUJA G Y BOTONES FLOTANTES DE VOLAR
+-- BURBUJA G Y CONTROLES FLOTANTES DE VOLAR
 local bubble = Instance.new("TextButton")
 bubble.Name = "GlassHubBubble"
 bubble.Size = UDim2.new(0,52,0,52)
@@ -591,11 +596,14 @@ local dragEndedConn = UserInputService.InputEnded:Connect(function(input)
 end)
 
 -- 1. SOBRE MÍ
+makeLabel(about, "SOBRE MÍ", 15, 26).Font = Enum.Font.GothamBold
+
+local aboutTop = makeRow(about, 86)
 local avatar = Instance.new("ImageLabel")
 avatar.Size = UDim2.new(0,82,0,82)
 avatar.BackgroundTransparency = 1
 avatar.Image = ""
-avatar.Parent = about
+avatar.Parent = aboutTop
 corner(avatar, 50)
 stroke(avatar, Color3.new(1,1,1), 0.35)
 
@@ -609,19 +617,29 @@ task.spawn(function()
 	end)
 end)
 
-makeLabel(about, "Eytan", 20, 28).Font = Enum.Font.GothamBold
-makeLabel(about, "@Caletck111", 13, 22, Color3.fromRGB(220,220,230))
-makeLabel(about, "Costa Rica 🇨🇷", 14, 24)
-makeLabel(about, "⚠ Este script está hecho 100% con IA.", 12, 36)
-makeLabel(about, "Cualquier error, mandarme al privado en TikTok.", 11, 38)
-makeLabel(about, "TikTok: eitan.murillo", 13, 24)
+local aboutInfo = Instance.new("Frame")
+aboutInfo.Size = UDim2.new(1, -92, 1, 0)
+aboutInfo.BackgroundTransparency = 1
+aboutInfo.Parent = aboutTop
 
--- 2. UNIVERSAL
-makeLabel(universal, "UNIVERSAL", 15, 24).Font = Enum.Font.GothamBold
+local aboutInfoLayout = Instance.new("UIListLayout")
+aboutInfoLayout.Padding = UDim.new(0, 2)
+aboutInfoLayout.SortOrder = Enum.SortOrder.LayoutOrder
+aboutInfoLayout.Parent = aboutInfo
 
--- VOLAR (un solo botón para volar y dejar de volar + ▲ / ▼ + joystick + alta velocidad)
+makeLabel(aboutInfo, "Eytan", 19, 25).Font = Enum.Font.GothamBold
+makeLabel(aboutInfo, "@Caletck111", 12, 18, Color3.fromRGB(220,220,230))
+makeLabel(aboutInfo, "Costa Rica 🇨🇷", 13, 20)
+
+makeLabel(about, "⚠ Este script está hecho 100% con IA.", 12, 24)
+makeLabel(about, "Cualquier error, mandarme al privado en TikTok.", 11, 24)
+makeLabel(about, "TikTok: eitan.murillo", 12, 22)
+
+-- 2. UNIVERSAL (Sin velocidad de caminar ni salto; Volar con velocidad escrita por el usuario + joystick + ▲/▼)
+makeLabel(universal, "UNIVERSAL", 15, 26).Font = Enum.Font.GothamBold
+
 local flyActive = false
-local flySpeed = 90
+local flySpeed = 80
 local goingUp = false
 local goingDown = false
 local bodyVel, bodyGyro
@@ -645,7 +663,7 @@ local function startFly()
 	if not root or not hum then return end
 	flyActive = true
 	flyFloat.Visible = true
-	flyFloat.Text = "DEJAR VOLAR"
+	flyFloat.Text = "PARAR"
 	floatUp.Visible = true
 	floatDown.Visible = true
 	hum.PlatformStand = true
@@ -662,16 +680,8 @@ local function startFly()
 	bodyVel.Parent = root
 end
 
-local flyMainBtn = makeButton(universal, "Volar (Tocar para Volar / Dejar de Volar)", 36)
-flyMainBtn.MouseButton1Click:Connect(function()
-	if flyActive then
-		stopFly()
-	else
-		startFly()
-	end
-end)
-
-flyFloat.MouseButton1Click:Connect(function()
+local flyToggleBtn = makeButton(universal, "Volar (Activar / Desactivar)", 38)
+flyToggleBtn.MouseButton1Click:Connect(function()
 	if flyActive then
 		stopFly()
 	else
@@ -682,76 +692,16 @@ end)
 holdButton(floatUp, function(state) goingUp = state end)
 holdButton(floatDown, function(state) goingDown = state end)
 
-local flySpeedLabel = makeLabel(universal, "Velocidad Volar: " .. flySpeed, 12, 18, Color3.fromRGB(220,220,230))
-local flySpeedRow = makeRow(universal, 34)
-local flyMinus = makeButton(flySpeedRow, "+25", 34, UDim.new(0.33, -3))
-local flyBoost = makeButton(flySpeedRow, "+75", 34, UDim.new(0.34, -4))
-local flyReset = makeButton(flySpeedRow, "Reset", 34, UDim.new(0.33, -3))
-
-flyMinus.MouseButton1Click:Connect(function()
-	flySpeed = math.min(500, flySpeed + 25)
-	flySpeedLabel.Text = "Velocidad Volar: " .. flySpeed
-end)
-flyBoost.MouseButton1Click:Connect(function()
-	flySpeed = math.min(500, flySpeed + 75)
-	flySpeedLabel.Text = "Velocidad Volar: " .. flySpeed
-end)
-flyBoost.MouseButton1Click:Connect(function()
-	flySpeed = math.min(500, flySpeed + 75)
-	flySpeedLabel.Text = "Velocidad Volar: " .. flySpeed
-end)
-flyReset.MouseButton1Click:Connect(function()
-	flySpeed = 90
-	flySpeedLabel.Text = "Velocidad Volar: " .. flySpeed
+local flySpeedInput = makeTextBox(universal, "Escribir velocidad de vuelo (ej. 120)", 36)
+flySpeedInput.Text = tostring(flySpeed)
+flySpeedInput:GetPropertyChangedSignal("Text"):Connect(function()
+	local num = tonumber(trim(flySpeedInput.Text))
+	if num and num > 0 then
+		flySpeed = num
+	end
 end)
 
--- VELOCIDAD Y SALTO CON ALTAS VELOCIDADES
-local speedValue = 24
-local speedLabel = makeLabel(universal, "Velocidad Caminar: " .. speedValue, 12, 18)
-local speedRow = makeRow(universal, 34)
-local spBtn1 = makeButton(speedRow, "+20", 34, UDim.new(0.25, -4))
-local spBtn2 = makeButton(speedRow, "+50", 34, UDim.new(0.25, -4))
-local spBtn3 = makeButton(speedRow, "+100", 34, UDim.new(0.25, -4))
-local spReset = makeButton(speedRow, "16", 34, UDim.new(0.25, -4))
-
-spBtn1.MouseButton1Click:Connect(function()
-	speedValue = math.min(500, speedValue + 20)
-	speedLabel.Text = "Velocidad Caminar: " .. speedValue
-end)
-spBtn2.MouseButton1Click:Connect(function()
-	speedValue = math.min(500, speedValue + 50)
-	speedLabel.Text = "Velocidad Caminar: " .. speedValue
-end)
-spBtn3.MouseButton1Click:Connect(function()
-	speedValue = math.min(500, speedValue + 100)
-	speedLabel.Text = "Velocidad Caminar: " .. speedValue
-end)
-spReset.MouseButton1Click:Connect(function()
-	speedValue = 16
-	speedLabel.Text = "Velocidad Caminar: " .. speedValue
-end)
-
-local jumpValue = 50
-local jumpLabel = makeLabel(universal, "Salto: " .. jumpValue, 12, 18)
-local jumpRow = makeRow(universal, 34)
-local jpMinus = makeButton(jumpRow, "+25", 34, UDim.new(0.33, -3))
-local jpPlus = makeButton(jumpRow, "+75", 34, UDim.new(0.34, -4))
-local jpReset = makeButton(jumpRow, "50", 34, UDim.new(0.33, -3))
-
-jpMinus.MouseButton1Click:Connect(function()
-	jumpValue = math.min(450, jumpValue + 25)
-	jumpLabel.Text = "Salto: " .. jumpValue
-end)
-jpPlus.MouseButton1Click:Connect(function()
-	jumpValue = math.min(450, jumpValue + 75)
-	jumpLabel.Text = "Salto: " .. jumpValue
-end)
-jpReset.MouseButton1Click:Connect(function()
-	jumpValue = 50
-	jumpLabel.Text = "Salto: " .. jumpValue
-end)
-
--- PAQUETES DE ANIMACIÓN (se reaplican al morir para que todos los vean)
+-- PAQUETES DE ANIMACIÓN (se reaplican automáticamente al morir para que otros jugadores los vean)
 local animPacks = {
 	{
 		name = "Pack Cartoony",
@@ -833,9 +783,9 @@ local function applyAnimPackToCharacter(char, pack)
 	end)
 end
 
-local packStatusLabel = makeLabel(universal, "Pack Animación: Ninguno", 12, 18, Color3.fromRGB(220,220,230))
+local packStatusLabel = makeLabel(universal, "Pack Animación: Ninguno", 12, 20, Color3.fromRGB(220,220,230))
 for _, pack in ipairs(animPacks) do
-	local pBtn = makeButton(universal, pack.name, 32)
+	local pBtn = makeButton(universal, pack.name, 34)
 	pBtn.MouseButton1Click:Connect(function()
 		activeAnimPack = pack
 		packStatusLabel.Text = "Pack Animación: " .. pack.name
@@ -856,7 +806,7 @@ if activeAnimPack and player.Character then
 	applyAnimPackToCharacter(player.Character, activeAnimPack)
 end
 
--- EMOTES (Buscador por nombre o ID, Favoritos primero y Páginas con flechas)
+-- EMOTES (Buscador por nombre o ID, Favoritos primero y Flechas de páginas)
 local allEmotes = {
 	{name = "Stadium", id = "3360686498"},
 	{name = "Tilt", id = "3360692915"},
@@ -935,7 +885,7 @@ local function playEmoteById(idStr)
 end
 
 makeLabel(universal, "Emotes", 14, 22).Font = Enum.Font.GothamBold
-local searchBox = makeTextBox(universal, "Buscar emote por nombre o ID...", 34)
+local searchBox = makeTextBox(universal, "Buscar emote por nombre o ID...", 35)
 local emoteListContainer = Instance.new("Frame")
 emoteListContainer.Size = UDim2.new(1, 0, 0, 0)
 emoteListContainer.AutomaticSize = Enum.AutomaticSize.Y
@@ -947,12 +897,12 @@ emoteListLayout.Padding = UDim.new(0, 5)
 emoteListLayout.SortOrder = Enum.SortOrder.LayoutOrder
 emoteListLayout.Parent = emoteListContainer
 
-local pageRow = makeRow(universal, 34)
-local prevPageBtn = makeButton(pageRow, "◀", 34, UDim.new(0.25, -4))
-local pageInfoLabel = makeLabel(pageRow, "Pág 1/1", 12, 34, Color3.fromRGB(220,220,230))
-pageInfoLabel.Size = UDim2.new(0.5, -2, 0, 34)
+local pageRow = makeRow(universal, 35)
+local prevPageBtn = makeButton(pageRow, "◀", 35, UDim.new(0.25, -4))
+local pageInfoLabel = makeLabel(pageRow, "Pág 1/1", 12, 35, Color3.fromRGB(220,220,230))
+pageInfoLabel.Size = UDim2.new(0.5, -2, 0, 35)
 pageInfoLabel.TextXAlignment = Enum.TextXAlignment.Center
-local nextPageBtn = makeButton(pageRow, "▶", 34, UDim.new(0.25, -4))
+local nextPageBtn = makeButton(pageRow, "▶", 35, UDim.new(0.25, -4))
 
 local function getFilteredAndSortedEmotes()
 	local q = string.lower(emoteSearchQuery)
@@ -1008,16 +958,16 @@ refreshEmotesUI = function()
 	for i = startIdx, endIdx do
 		local em = list[i]
 		local isFav = favoriteEmoteIds[em.id] == true
-		local row = makeRow(emoteListContainer, 34)
+		local row = makeRow(emoteListContainer, 35)
 		row.LayoutOrder = i
 
-		local playBtn = makeButton(row, (isFav and "★ " or "") .. em.name .. " (" .. em.id .. ")", 34, UDim.new(1, -38))
+		local playBtn = makeButton(row, (isFav and "★ " or "") .. em.name .. " (" .. em.id .. ")", 35, UDim.new(1, -39))
 		playBtn.LayoutOrder = 1
 		playBtn.MouseButton1Click:Connect(function()
 			playEmoteById(em.id)
 		end)
 
-		local favBtn = makeButton(row, isFav and "★" or "☆", 34, UDim.new(0, 34))
+		local favBtn = makeButton(row, isFav and "★" or "☆", 35, UDim.new(0, 35))
 		favBtn.LayoutOrder = 2
 		favBtn.MouseButton1Click:Connect(function()
 			if favoriteEmoteIds[em.id] then
@@ -1049,19 +999,10 @@ end)
 
 refreshEmotesUI()
 
--- LOOP DE MOVIMIENTO Y VUELO POR JOYSTICK
+-- LOOP DE VUELO CON JOYSTICK + SUBIR/BAJAR
 local mainLoopConn = RunService.Stepped:Connect(function()
 	local hum = getHumanoid()
 	local root = getRoot()
-
-	if hum then
-		hum.WalkSpeed = speedValue
-		if hum.UseJumpPower then
-			hum.JumpPower = jumpValue
-		else
-			hum.JumpHeight = jumpValue * 0.144
-		end
-	end
 
 	if flyActive and root and hum and bodyVel and bodyGyro then
 		local cam = workspace.CurrentCamera
@@ -1087,7 +1028,7 @@ venyxBtn.MouseButton1Click:Connect(function()
 end)
 
 -- 4. CONFIGURACIÓN (Siempre al final)
-makeLabel(settings, "CONFIGURACIÓN", 16, 28).Font = Enum.Font.GothamBold
+makeLabel(settings, "CONFIGURACIÓN", 15, 26).Font = Enum.Font.GothamBold
 makeLabel(settings, "Tema visual", 13, 22, Color3.fromRGB(220,220,230))
 
 local themeBtn = makeButton(settings, "Tema: " .. themeNames[themeIndex], 38)
